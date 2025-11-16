@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Label Analyzer - Pro</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load Inter font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .health-score-ring {
+            transition: stroke-dasharray 0.5s ease;
+        }
+
+        .expired-badge {
+            background: linear-gradient(135deg, #f5576c 0%, #ff6b6b 100%);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .fresh-badge {
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+        }
+
+        .drag-over {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: white;
+            transform: scale(1.02);
+        }
+
+        .nutrition-card {
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .comparison-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .comparison-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(102, 126, 234, 0.2);
+            border-top-color: #667eea;
+        }
+
+        .alert-expired {
+            background: linear-gradient(135deg, rgba(245, 87, 108, 0.1), rgba(255, 107, 107, 0.1));
+            border-left: 4px solid #f5576c;
+        }
+
+        .alert-fresh {
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.1), rgba(0, 242, 254, 0.1));
+            border-left: 4px solid #4facfe;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.3));
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .comparison-vs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex">
+    <!-- Sidebar Navbar -->
+    <nav class="h-screen w-20 md:w-24 shadow-xl flex flex-col items-center py-8 fixed left-0 top-0 z-30" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="flex flex-col gap-8 w-full items-center">
+            <!-- Nutrition Chat Icon -->
+            <button id="nav-nutrition-chat" class="group flex flex-col items-center gap-1 focus:outline-none" title="Nutrition Chat">
+                <svg class="w-8 h-8 text-white group-hover:text-white/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.77 9.77 0 01-4-.8l-4 1 1-4A8.96 8.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                <span class="text-xs text-white group-hover:text-white/80">Nutrition</span>
+            </button>
+        </div>
+    </nav>
+    <div class="flex-1 ml-20 md:ml-24">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-5xl font-bold text-white mb-2">Food Label Analyzer</h1>
+                    <p class="text-white/80 text-lg">Analyze, Compare & Track Your Food Nutrition</p>
+                </div>
+                <div id="auth-container" class="text-right">
+                    <p class="text-white/90 text-sm mb-2">Welcome,</p>
+                    <p id="username-display" class="text-white font-bold text-xl mb-3"></p>
+                    <button id="logout-button" class="btn-secondary font-semibold py-2 px-6 rounded-xl text-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search Bar -->
+        <div class="mb-6">
+            <div class="relative max-w-3xl mx-auto">
+                <input id="search-input" type="text" placeholder="Search your analyses: product, company or text..." class="w-full py-3 px-4 rounded-full shadow-sm border border-white/20 focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                <button id="search-button" class="absolute right-1 top-1/2 -translate-y-1/2 btn-primary py-2 px-4 rounded-full">Search</button>
+            </div>
+            <div id="search-results-count" class="text-white/80 text-sm mt-2 text-center"></div>
+
+            <!-- Search Results Container -->
+            <div id="search-results" class="max-w-4xl mx-auto mt-4 space-y-3"></div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="mb-8 flex gap-4">
+            <button id="tab-analyze" class="glass-effect px-8 py-4 rounded-xl font-bold text-xl text-purple-600 hover:bg-white transition">
+                📸 Analyze
+            </button>
+            <button id="tab-compare" class="glass-effect px-8 py-4 rounded-xl font-bold text-xl text-gray-600 hover:text-purple-600 transition">
+                🔄 Compare
+            </button>
+        </div>
+
+        <!-- ANALYZE TAB -->
+        <div id="analyze-tab" class="space-y-8">
+            <!-- Upload Section -->
+            <section class="glass-effect p-8 rounded-2xl card-hover">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Upload Food Label</h2>
+                
+                <!-- Drag & Drop Zone -->
+                <div id="drag-drop-zone" role="button" tabindex="0" aria-label="Upload food label image" class="glass-effect border-2 border-dashed border-purple-300 w-full p-12 rounded-xl text-center cursor-pointer transition hover:border-purple-500">
+                    <input type="file" id="file-upload" class="hidden" accept="image/*">
+                    <div class="flex flex-col items-center">
+                        <svg class="w-16 h-16 text-purple-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l-3 3m3-3l3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                        </svg>
+                        <p class="text-gray-700 font-bold text-lg mb-2">Drag & drop your image here</p>
+                        <p class="text-gray-500">or click to browse</p>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex flex-col sm:flex-row justify-center gap-4 mt-8">
+                    <button onclick="document.getElementById('file-upload').click()" class="btn-primary font-bold py-3 px-8 rounded-xl flex items-center justify-center gap-2 hover:shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
+                        </svg>
+                        Upload Image
+                    </button>
+                    <button id="camera-button" class="btn-secondary font-bold py-3 px-8 rounded-xl flex items-center justify-center gap-2 hover:shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5z" />
+                        </svg>
+                        Use Camera
+                    </button>
+                </div>
+            </section>
+
+            <!-- Loading Spinner -->
+            <div id="loading-spinner" class="hidden glass-effect p-12 rounded-2xl text-center">
+                <div class="inline-block w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin loading-spinner mb-4"></div>
+                <p class="text-gray-700 font-bold text-xl">Analyzing your label...</p>
+                <p class="text-gray-600 mt-2">This may take a moment</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden space-y-8">
+                <!-- Analysis Results Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- OCR Text Panel -->
+                    <div class="glass-effect p-6 rounded-2xl card-hover">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">📄 Extracted Text</h3>
+                        <div class="bg-gray-50 rounded-xl p-4 max-h-96 overflow-y-auto">
+                            <pre id="ocr-text-content" class="text-sm text-gray-700 whitespace-pre-wrap font-mono">Awaiting analysis...</pre>
+                        </div>
+                    </div>
+
+                    <!-- Main Analysis Card -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Product Info & Health Score -->
+                        <div class="glass-effect p-8 rounded-2xl card-hover">
+                            <div class="flex justify-between items-start gap-6 mb-6">
+                                <div>
+                                    <h3 id="product-name" class="text-4xl font-black text-gray-900 mb-2">Product Name</h3>
+                                    <p id="company-name" class="text-xl text-gray-600 mb-6 font-semibold">Company</p>
+                                    <div id="expiry-info" class="mt-4 text-lg font-bold"></div>
+                                </div>
+
+                                <!-- Health Score Circle -->
+                                <div class="relative w-32 h-32 flex-shrink-0">
+                                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                        <circle cx="18" cy="18" r="15.915" fill="none" stroke="#e5e7eb" stroke-width="3.8"/>
+                                        <circle id="health-score-ring" cx="18" cy="18" r="15.915" fill="none" stroke-width="3.8" stroke-linecap="round" class="health-score-ring text-purple-600" stroke-dasharray="0, 100" style="stroke: #667eea;"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <span id="health-score-text" class="text-4xl font-bold text-purple-600">--</span>
+                                        <span class="text-sm font-semibold text-gray-600">/100</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Macro Breakdown -->
+                            <div>
+                                <h4 class="text-lg font-bold text-gray-800 mb-4">💪 Nutrition Facts</h4>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                    <div class="stat-box bg-blue-100">
+                                        <div id="macro-calories" class="text-3xl font-bold text-blue-700">--</div>
+                                        <div class="text-sm font-semibold text-blue-600 mt-2">Calories</div>
+                                    </div>
+                                    <div class="stat-box bg-purple-100">
+                                        <div id="macro-carbs" class="text-3xl font-bold text-purple-700">--</div>
+                                        <div class="text-sm font-semibold text-purple-600 mt-2">Carbs</div>
+                                    </div>
+                                    <div class="stat-box bg-green-100">
+                                        <div id="macro-protein" class="text-3xl font-bold text-green-700">--</div>
+                                        <div class="text-sm font-semibold text-green-600 mt-2">Protein</div>
+                                    </div>
+                                    <div class="stat-box bg-orange-100">
+                                        <div id="macro-fats" class="text-3xl font-bold text-orange-700">--</div>
+                                        <div class="text-sm font-semibold text-orange-600 mt-2">Fats</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Key Nutrients & Warnings -->
+                        <div class="glass-effect p-8 rounded-2xl card-hover">
+                            <h4 class="text-lg font-bold text-gray-800 mb-4">⚠️ Key Nutrients</h4>
+                            <div class="space-y-3">
+                                <div id="nutrient-sugar-card" class="flex justify-between items-center p-4 rounded-xl bg-gray-50">
+                                    <span class="font-semibold text-gray-800">🍬 Sugar</span>
+                                    <span id="nutrient-sugar" class="text-lg font-bold px-4 py-2 rounded-lg bg-gray-200 text-gray-900">--</span>
+                                </div>
+                                <div id="nutrient-sodium-card" class="flex justify-between items-center p-4 rounded-xl bg-gray-50">
+                                    <span class="font-semibold text-gray-800">🧂 Sodium</span>
+                                    <span id="nutrient-sodium" class="text-lg font-bold px-4 py-2 rounded-lg bg-gray-200 text-gray-900">--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diet Tags -->
+                        <div class="glass-effect p-8 rounded-2xl card-hover">
+                            <h4 class="text-lg font-bold text-gray-800 mb-4">🏷️ Tags</h4>
+                            <div id="diet-tags-container" class="flex flex-wrap gap-3">
+                                <span class="bg-gray-200 text-gray-700 text-sm font-bold px-4 py-2 rounded-full">Awaiting analysis...</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-4">
+                            <button id="compare-current-button" class="btn-success font-bold py-3 px-6 rounded-xl flex items-center gap-2 flex-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                    <path d="M9 3H7v6h2V3zm8 0h-2v10h2V3zM5 9H3v6h2v-6zm12-6h-2v16h2V3z" />
+                                </svg>
+                                Use for Compare
+                            </button>
+                            <button id="analyze-new-button" class="btn-primary font-bold py-3 px-6 rounded-xl flex items-center gap-2 flex-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                                </svg>
+                                Analyze New
+                            </button>
+                        </div>
+                        
+                        <!-- Chat Widget - REMOVED: duplicate widget, using the one at bottom instead -->
+                    </div>
+                </div>
+                <!-- Chat Widget -->
+                <div id="nutrition-chat-widget" class="p-6 rounded-2xl card-hover mt-6" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h3 class="text-xl font-bold text-white mb-4">💬 Nutrition Chat</h3>
+                    <div id="chat-messages" class="max-h-64 overflow-y-auto flex flex-col gap-2 p-3 bg-white/50 rounded-lg mb-4"></div>
+                    <div class="flex gap-2">
+                        <input id="chat-input" type="text" placeholder="Ask about the product or nutrients..." class="flex-1 py-2 px-3 rounded-lg border border-white/20 focus:outline-none" />
+                        <button id="chat-send" onclick="sendChatMessage()" class="btn-primary py-2 px-4 rounded-lg">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COMPARE TAB -->
+        <div id="compare-tab" class="hidden space-y-8">
+            <div class="glass-effect p-8 rounded-2xl">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Compare Two Products</h2>
+                
+                <div id="comparison-data" class="hidden">
+                    <div class="comparison-section">
+                        <!-- Product 1 -->
+                        <div class="glass-effect p-6 rounded-2xl card-hover">
+                            <h3 id="compare-product1-name" class="text-2xl font-bold text-gray-900 mb-2">Product 1</h3>
+                            <p id="compare-company1-name" class="text-gray-600 mb-4">Company</p>
+                            
+                            <div class="mb-6 p-4 rounded-lg bg-gray-50">
+                                <div class="text-sm font-semibold text-gray-600 mb-1">Health Score</div>
+                                <div class="text-4xl font-bold text-purple-600" id="compare-score1">--</div>
+                            </div>
+
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Calories</span>
+                                    <span id="compare-cal1" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Protein</span>
+                                    <span id="compare-protein1" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Carbs</span>
+                                    <span id="compare-carbs1" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Fats</span>
+                                    <span id="compare-fats1" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Sugar</span>
+                                    <span id="compare-sugar1" class="font-bold text-red-600">--</span>
+                                </div>
+                            </div>
+
+                            <div id="compare-expiry1" class="p-4 rounded-lg bg-blue-50 border-l-4 border-blue-400"></div>
+                        </div>
+
+                        <!-- VS -->
+                        <div class="comparison-vs">
+                            ⚖️ VS
+                        </div>
+
+                        <!-- Product 2 -->
+                        <div class="glass-effect p-6 rounded-2xl card-hover">
+                            <h3 id="compare-product2-name" class="text-2xl font-bold text-gray-900 mb-2">Product 2</h3>
+                            <p id="compare-company2-name" class="text-gray-600 mb-4">Company</p>
+                            
+                            <div class="mb-6 p-4 rounded-lg bg-gray-50">
+                                <div class="text-sm font-semibold text-gray-600 mb-1">Health Score</div>
+                                <div class="text-4xl font-bold text-purple-600" id="compare-score2">--</div>
+                            </div>
+
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Calories</span>
+                                    <span id="compare-cal2" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Protein</span>
+                                    <span id="compare-protein2" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Carbs</span>
+                                    <span id="compare-carbs2" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Fats</span>
+                                    <span id="compare-fats2" class="font-bold">--</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Sugar</span>
+                                    <span id="compare-sugar2" class="font-bold text-red-600">--</span>
+                                </div>
+                            </div>
+
+                            <div id="compare-expiry2" class="p-4 rounded-lg bg-blue-50 border-l-4 border-blue-400"></div>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Summary -->
+                    <div class="glass-effect p-8 rounded-2xl card-hover mt-8">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">🎯 Comparison Summary</h3>
+                        <div id="comparison-summary" class="space-y-4 text-gray-700"></div>
+                    </div>
+
+                    <button id="back-to-analyze" class="w-full btn-primary font-bold py-3 rounded-xl">
+                        ← Back to Analyze
+                    </button>
+                </div>
+
+                <div id="no-comparison" class="text-center py-12">
+                    <p class="text-gray-600 text-lg">📭 No comparison data yet</p>
+                    <p class="text-gray-500 mt-2">Click "Use for Compare" after analyzing a product</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ STATE MANAGEMENT ============
+        // Determine API base: if opened by Live Server (port 5500) or file://, point to backend on 3000
+        const API_BASE = (window.location.port === '5500' || window.location.protocol === 'file:') ? 'http://localhost:3000' : '';
+        
+        let currentAnalysis = null;
+        let comparisonData = { product1: null, product2: null };
+        let currentScanId = null;
+        let currentProductQuery = null;
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        // ============ AUTHENTICATION ============
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            document.getElementById('username-display').textContent = username;
+
+            setupDragDrop();
+            setupEventListeners();
+            loadComparisonData();
+        });
+
+        // ============ EVENT LISTENERS ============
+        function setupEventListeners() {
+            document.getElementById('file-upload').addEventListener('change', (e) => handleFiles(e.target.files));
+            document.getElementById('logout-button').addEventListener('click', logout);
+            document.getElementById('tab-analyze').addEventListener('click', switchToAnalyzeTab);
+            document.getElementById('tab-compare').addEventListener('click', switchToCompareTab);
+            document.getElementById('compare-current-button').addEventListener('click', saveForComparison);
+            document.getElementById('analyze-new-button').addEventListener('click', resetAnalysis);
+            document.getElementById('back-to-analyze').addEventListener('click', switchToAnalyzeTab);
+            // Search listeners
+            const searchInput = document.getElementById('search-input');
+            const searchButton = document.getElementById('search-button');
+            if (searchInput) {
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        performSearch();
+                    }
+                });
+            }
+            if (searchButton) searchButton.addEventListener('click', performSearch);
+            // Chat send
+            const chatSend = document.getElementById('chat-send');
+            const chatInput = document.getElementById('chat-input');
+            if (chatSend) chatSend.addEventListener('click', sendChatMessage);
+            if (chatInput) chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); } });
+        }
+
+        // ============ TAB SWITCHING ============
+        function switchToAnalyzeTab() {
+            document.getElementById('analyze-tab').classList.remove('hidden');
+            document.getElementById('compare-tab').classList.add('hidden');
+            document.getElementById('tab-analyze').classList.add('text-purple-600');
+            document.getElementById('tab-compare').classList.remove('text-purple-600');
+        }
+
+        function switchToCompareTab() {
+            document.getElementById('analyze-tab').classList.add('hidden');
+            document.getElementById('compare-tab').classList.remove('hidden');
+            document.getElementById('tab-compare').classList.add('text-purple-600');
+            document.getElementById('tab-analyze').classList.remove('text-purple-600');
+            displayComparisonData();
+        }
+
+        // ============ DRAG & DROP ============
+        function setupDragDrop() {
+            const dropZone = document.getElementById('drag-drop-zone');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
+                dropZone.addEventListener(event, preventDefaults);
+                document.body.addEventListener(event, preventDefaults);
+            });
+
+            ['dragenter', 'dragover'].forEach(event => {
+                dropZone.addEventListener(event, () => dropZone.classList.add('drag-over'));
+            });
+
+            ['dragleave', 'drop'].forEach(event => {
+                dropZone.addEventListener(event, () => dropZone.classList.remove('drag-over'));
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                handleFiles(e.dataTransfer.files);
+            });
+
+            dropZone.addEventListener('click', () => {
+                document.getElementById('file-upload').click();
+            });
+            // Allow keyboard activation for accessibility (Enter / Space)
+            dropZone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('file-upload').click();
+                }
+            });
+        }
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // ============ FILE HANDLING ============
+        async function handleFiles(files) {
+            if (!files.length || !files[0].type.startsWith('image/')) {
+                alert('Please upload an image file');
+                return;
+            }
+
+            document.getElementById('loading-spinner').classList.remove('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('labelImage', files[0]);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/analyze`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message);
+                }
+
+                    const result = await response.json();
+                    currentAnalysis = result.analysis;
+                    // store scanId if backend returned one
+                    currentScanId = result.scanId || null;
+                    if (currentScanId) {
+                        await loadChatForScan(currentScanId);
+                    } else {
+                        currentProductQuery = null;
+                        renderChatMessages([]);
+                    }
+                    updateUI(currentAnalysis);
+                    document.getElementById('results-section').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error: ' + error.message);
+            } finally {
+                document.getElementById('loading-spinner').classList.add('hidden');
+            }
+        }
+
+        // ============ UI UPDATES ============
+        function updateUI(data) {
+            if (!data) return;
+
+            // OCR Text
+            document.getElementById('ocr-text-content').textContent = data.ocrText || 'No text extracted';
+
+            // Product Info
+            document.getElementById('product-name').textContent = data.productName || 'Unknown Product';
+            document.getElementById('company-name').textContent = data.companyName || 'Unknown Company';
+
+            // Health Score
+            const score = data.healthScore || 0;
+            const ring = document.getElementById('health-score-ring');
+            document.getElementById('health-score-text').textContent = score;
+            ring.setAttribute('stroke-dasharray', `${score}, 100`);
+
+            // Macros
+            const macros = data.macros || {};
+            document.getElementById('macro-calories').textContent = macros.calories || '0';
+            document.getElementById('macro-carbs').textContent = `${macros.carbs || 0}g`;
+            document.getElementById('macro-protein').textContent = `${macros.protein || 0}g`;
+            document.getElementById('macro-fats').textContent = `${macros.fats || 0}g`;
+
+            // Nutrients
+            const warnings = data.warnings || {};
+            updateNutrientUI('sugar', macros.sugar || 0, warnings.sugar || 'Low');
+            updateNutrientUI('sodium', macros.sodium || 0, warnings.sodium || 'Low');
+
+            // Expiry Status
+            updateExpiryStatus(data);
+
+            // Tags
+            updateTags(data.tags || []);
+        }
+
+        function updateNutrientUI(type, value, level) {
+            const card = document.getElementById(`nutrient-${type}-card`);
+            const valueEl = document.getElementById(`nutrient-${type}`);
+            const unit = type === 'sugar' ? 'g' : 'mg';
+
+            valueEl.textContent = `${value}${unit}`;
+
+            let classes = 'bg-gray-200 text-gray-900';
+            if (level === 'High') classes = 'bg-red-200 text-red-900';
+            else if (level === 'Moderate') classes = 'bg-yellow-200 text-yellow-900';
+            else if (level === 'Low') classes = 'bg-green-200 text-green-900';
+
+            valueEl.className = `text-lg font-bold px-4 py-2 rounded-lg ${classes}`;
+        }
+
+        function updateExpiryStatus(data) {
+            const expiryElement = document.getElementById('expiry-info');
+            const expiryDate = data.expiryDate;
+
+            if (!expiryDate) {
+                expiryElement.innerHTML = '<div class="inline-block bg-gray-100 px-6 py-3 rounded-lg text-gray-700 font-bold text-lg">⏰ Expiry date not found</div>';
+                return;
+            }
+
+            const expiry = new Date(expiryDate);
+            const today = new Date();
+            const daysLeft = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+
+            let message = '';
+            let badgeClass = '';
+
+            if (daysLeft <= 0) {
+                message = `❌ EXPIRED - DO NOT EAT!`;
+                badgeClass = 'expired-badge text-white';
+            } else if (daysLeft <= 7) {
+                message = `⚠️ Expires in ${daysLeft} days`;
+                badgeClass = 'bg-yellow-300 text-yellow-900';
+            } else {
+                message = `✅ Fresh - Expires ${expiry.toLocaleDateString()}`;
+                badgeClass = 'fresh-badge text-white';
+            }
+
+            expiryElement.innerHTML = `<div class="inline-block ${badgeClass} px-6 py-3 rounded-lg font-black text-xl">${message}</div>`;
+        }
+
+        function updateTags(tags) {
+            const container = document.getElementById('diet-tags-container');
+            container.innerHTML = '';
+
+            if (tags.length === 0) {
+                container.innerHTML = '<span class="bg-gray-200 text-gray-700 text-sm font-bold px-3 py-1 rounded-full">No tags</span>';
+                return;
+            }
+
+            tags.forEach(tag => {
+                let bgClass = 'bg-purple-100 text-purple-800';
+                if (tag.toLowerCase().includes('vegan')) bgClass = 'bg-green-100 text-green-800';
+                if (tag.toLowerCase().includes('gluten')) bgClass = 'bg-blue-100 text-blue-800';
+                if (tag.toLowerCase().includes('warning')) bgClass = 'bg-red-100 text-red-800';
+
+                const tagEl = document.createElement('span');
+                tagEl.className = `${bgClass} text-sm font-bold px-3 py-1 rounded-full`;
+                tagEl.textContent = tag;
+                container.appendChild(tagEl);
+            });
+        }
+
+        // ============ COMPARISON FEATURES ============
+        function saveForComparison() {
+            if (!currentAnalysis) return;
+
+            if (!comparisonData.product1) {
+                comparisonData.product1 = JSON.parse(JSON.stringify(currentAnalysis));
+                alert('✅ Product 1 saved. Analyze another product and use "Use for Compare" again');
+            } else if (!comparisonData.product2) {
+                comparisonData.product2 = JSON.parse(JSON.stringify(currentAnalysis));
+                localStorage.setItem('comparisonData', JSON.stringify(comparisonData));
+                alert('✅ Product 2 saved. Go to Compare tab to see the comparison');
+                switchToCompareTab();
+            } else {
+                comparisonData.product1 = comparisonData.product2;
+                comparisonData.product2 = JSON.parse(JSON.stringify(currentAnalysis));
+                localStorage.setItem('comparisonData', JSON.stringify(comparisonData));
+                displayComparisonData();
+            }
+        }
+
+        function loadComparisonData() {
+            const saved = localStorage.getItem('comparisonData');
+            if (saved) {
+                comparisonData = JSON.parse(saved);
+            }
+        }
+
+        function displayComparisonData() {
+            if (!comparisonData.product1 || !comparisonData.product2) {
+                document.getElementById('comparison-data').classList.add('hidden');
+                document.getElementById('no-comparison').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('comparison-data').classList.remove('hidden');
+            document.getElementById('no-comparison').classList.add('hidden');
+
+            const p1 = comparisonData.product1;
+            const p2 = comparisonData.product2;
+            const m1 = p1.macros || {};
+            const m2 = p2.macros || {};
+
+            // Product 1
+            document.getElementById('compare-product1-name').textContent = p1.productName || 'Product 1';
+            document.getElementById('compare-company1-name').textContent = p1.companyName || 'Company';
+            document.getElementById('compare-score1').textContent = p1.healthScore || '0';
+            document.getElementById('compare-cal1').textContent = `${m1.calories || 0}`;
+            document.getElementById('compare-protein1').textContent = `${m1.protein || 0}g`;
+            document.getElementById('compare-carbs1').textContent = `${m1.carbs || 0}g`;
+            document.getElementById('compare-fats1').textContent = `${m1.fats || 0}g`;
+            document.getElementById('compare-sugar1').textContent = `${m1.sugar || 0}g`;
+            displayComparisonExpiry('compare-expiry1', p1);
+
+            // Product 2
+            document.getElementById('compare-product2-name').textContent = p2.productName || 'Product 2';
+            document.getElementById('compare-company2-name').textContent = p2.companyName || 'Company';
+            document.getElementById('compare-score2').textContent = p2.healthScore || '0';
+            document.getElementById('compare-cal2').textContent = `${m2.calories || 0}`;
+            document.getElementById('compare-protein2').textContent = `${m2.protein || 0}g`;
+            document.getElementById('compare-carbs2').textContent = `${m2.carbs || 0}g`;
+            document.getElementById('compare-fats2').textContent = `${m2.fats || 0}g`;
+            document.getElementById('compare-sugar2').textContent = `${m2.sugar || 0}g`;
+            displayComparisonExpiry('compare-expiry2', p2);
+
+            // Summary
+            generateComparisonSummary(p1, p2);
+        }
+
+        function displayComparisonExpiry(elementId, product) {
+            const el = document.getElementById(elementId);
+            const expiryDate = product.expiryDate;
+
+            if (!expiryDate) {
+                el.innerHTML = '<p class="text-gray-600">No expiry date</p>';
+                return;
+            }
+
+            const expiry = new Date(expiryDate);
+            const today = new Date();
+            const daysLeft = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+
+            if (daysLeft <= 0) {
+                el.innerHTML = '<p class="text-red-700 font-bold">❌ EXPIRED - DO NOT EAT!</p>';
+                el.className = 'p-4 rounded-lg bg-red-100 border-l-4 border-red-400';
+            } else if (daysLeft <= 7) {
+                el.innerHTML = `<p class="text-yellow-700 font-bold">⚠️ Expires in ${daysLeft} days</p>`;
+                el.className = 'p-4 rounded-lg bg-yellow-100 border-l-4 border-yellow-400';
+            } else {
+                el.innerHTML = `<p class="text-green-700 font-bold">✅ Fresh - ${daysLeft} days left</p>`;
+                el.className = 'p-4 rounded-lg bg-green-100 border-l-4 border-green-400';
+            }
+        }
+
+        function generateComparisonSummary(p1, p2) {
+            const summary = document.getElementById('comparison-summary');
+            const m1 = p1.macros || {};
+            const m2 = p2.macros || {};
+
+            const betterHealth = p1.healthScore > p2.healthScore ? 'Product 1' : 'Product 2';
+            const lowerCal = m1.calories < m2.calories ? 'Product 1' : 'Product 2';
+            const lowerSugar = m1.sugar < m2.sugar ? 'Product 1' : 'Product 2';
+            const morProtein = m1.protein > m2.protein ? 'Product 1' : 'Product 2';
+
+            summary.innerHTML = `
+                <div class="p-4 bg-purple-50 rounded-lg">✨ <strong>${betterHealth}</strong> has a better health score</div>
+                <div class="p-4 bg-blue-50 rounded-lg">🔥 <strong>${lowerCal}</strong> has fewer calories</div>
+                <div class="p-4 bg-red-50 rounded-lg">🍬 <strong>${lowerSugar}</strong> has less sugar</div>
+                <div class="p-4 bg-green-50 rounded-lg">💪 <strong>${morProtein}</strong> has more protein</div>
+            `;
+        }
+
+        // ============ UTILITIES ============
+        // ============ SEARCH FEATURES ============
+        async function performSearch() {
+            const q = (document.getElementById('search-input').value || '').trim();
+            const resultsContainer = document.getElementById('search-results');
+            const countEl = document.getElementById('search-results-count');
+
+            resultsContainer.innerHTML = '';
+            countEl.textContent = '';
+
+            if (!q) {
+                countEl.textContent = 'Please enter a search term.';
+                return;
+            }
+
+            countEl.textContent = 'Searching...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(q)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.message || 'Search failed');
+                }
+
+                const data = await res.json();
+                const results = data.results || [];
+                countEl.textContent = `${results.length} result${results.length === 1 ? '' : 's'}`;
+
+                if (results.length === 0) {
+                    // Try AI lookup for generic food name
+                    resultsContainer.innerHTML = '<div class="glass-effect p-4 rounded-xl text-center text-gray-700">No saved scans. Looking up food info...</div>';
+                    await getFoodInfo(q);
+                    return;
+                }
+
+                renderSearchResults(results);
+
+            } catch (err) {
+                console.error('Search error', err);
+                countEl.textContent = 'Searching...'; // Keep it minimal; don't show error to user
+                // Fallback: try food info lookup even if search fails
+                await getFoodInfo(q).catch(() => {
+                    countEl.textContent = '';
+                    resultsContainer.innerHTML = '<div class="glass-effect p-4 rounded-xl text-center text-gray-600">No results found.</div>';
+                });
+            }
+        }
+
+        async function getFoodInfo(q) {
+            const countEl = document.getElementById('search-results-count');
+            try {
+                const res = await fetch(`${API_BASE}/api/foodinfo?q=${encodeURIComponent(q)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.message || 'Food lookup failed');
+                }
+
+                const data = await res.json();
+                // backend returns { food: { ... } }
+                const food = data.food || null;
+                if (!food) {
+                    countEl.textContent = 'No info found';
+                    return;
+                }
+
+                // Map AI food object into the analysis shape used by the UI
+                const analysis = {
+                    productName: food.productName || q,
+                    companyName: food.companyName || 'Unknown',
+                    ocrText: '',
+                    healthScore: food.healthScore || 0,
+                    macros: food.macros || {},
+                    expiryDate: null,
+                    warnings: food.warnings || {},
+                    tags: food.tags || []
+                };
+
+                currentAnalysis = analysis;
+                currentProductQuery = q;
+                currentScanId = null;
+                renderChatMessages([]);
+                updateUI(currentAnalysis);
+                document.getElementById('results-section').classList.remove('hidden');
+            } catch (err) {
+                console.error('Food info error', err);
+                // Don't show error to user; let them see the "No results found" message instead
+            }
+        }
+
+        function renderSearchResults(results) {
+            const container = document.getElementById('search-results');
+            container.innerHTML = '';
+
+            results.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'glass-effect p-4 rounded-xl flex items-center justify-between';
+
+                const left = document.createElement('div');
+                left.innerHTML = `
+                    <div class="font-bold text-gray-900 text-lg">${item.productName || 'Untitled'}</div>
+                    <div class="text-sm text-gray-600">${item.companyName || ''} • ${new Date(item.createdAt).toLocaleString()}</div>
+                    <div class="text-sm text-gray-700 mt-2">Health Score: <strong class="text-purple-600">${item.healthScore || 0}</strong></div>
+                `;
+
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-2';
+
+                const viewBtn = document.createElement('button');
+                viewBtn.className = 'btn-primary py-2 px-4 rounded-lg';
+                viewBtn.textContent = 'View';
+                viewBtn.addEventListener('click', () => viewScan(item));
+
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'btn-secondary py-2 px-4 rounded-lg';
+                copyBtn.textContent = 'Copy OCR';
+                copyBtn.addEventListener('click', () => {
+                    navigator.clipboard.writeText(item.ocrText || '');
+                    alert('OCR text copied to clipboard');
+                });
+
+                right.appendChild(viewBtn);
+                right.appendChild(copyBtn);
+
+                el.appendChild(left);
+                el.appendChild(right);
+                container.appendChild(el);
+            });
+        }
+
+        async function viewScan(item) {
+            // If we have a scanId, fetch the full saved scan from backend
+            if (item.scanId) {
+                try {
+                    const res = await fetch(`http://localhost:3000/api/scan/${item.scanId}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.message || 'Failed to load scan');
+                    }
+
+                    const data = await res.json();
+                    const scan = data.scan;
+
+                    const analysis = {
+                        productName: scan.productName,
+                        companyName: scan.companyName,
+                        ocrText: scan.ocrText,
+                        healthScore: scan.healthScore,
+                        macros: scan.macros || {},
+                        expiryDate: null,
+                        warnings: {},
+                        tags: []
+                    };
+
+                    currentAnalysis = analysis;
+                    currentScanId = scan.scanId || null;
+                    // show chat widget
+                    const chatWidget = document.getElementById('chat-widget');
+                    if (chatWidget) chatWidget.classList.remove('hidden');
+                    if (currentScanId) await loadChatForScan(currentScanId);
+                    updateUI(analysis);
+                    document.getElementById('results-section').classList.remove('hidden');
+                    window.scrollTo({ top: document.getElementById('results-section').offsetTop - 40, behavior: 'smooth' });
+                    return;
+                } catch (err) {
+                    console.error('Error fetching scan', err);
+                    alert('Unable to load scan details. Check console for details.');
+                }
+            }
+
+            // Fallback: show the minimal item data
+            const analysis = {
+                productName: item.productName,
+                companyName: item.companyName,
+                ocrText: item.ocrText,
+                healthScore: item.healthScore,
+                macros: item.macros || {},
+                expiryDate: null,
+                warnings: {},
+                tags: []
+            };
+
+            currentAnalysis = analysis;
+            updateUI(analysis);
+            document.getElementById('results-section').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('results-section').offsetTop - 40, behavior: 'smooth' });
+        }
+
+        // ============ CHAT WIDGET ============
+
+        async function loadChatForScan(scanId) {
+            currentScanId = scanId;
+            currentProductQuery = null;
+            // fetch chat messages from GET /api/scan/:id which includes chatMessages
+            try {
+                const res = await fetch(`${API_BASE}/api/scan/${scanId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) return;
+                const data = await res.json();
+                const msgs = data.scan?.chatMessages || [];
+                renderChatMessages(msgs.map(m => ({ role: m.role, text: m.message })));
+            } catch (e) {
+                console.warn('Failed to load chat messages', e);
+            }
+        }
+
+        function renderChatMessages(msgs) {
+            const container = document.getElementById('chat-messages');
+            if (!container) return;
+            container.innerHTML = '';
+            msgs.forEach(m => {
+                const b = document.createElement('div');
+                b.className = m.role === 'assistant' ? 'p-3 rounded-lg bg-gray-100 self-start max-w-[80%]' : 'p-3 rounded-lg bg-purple-600 text-white self-end max-w-[80%]';
+                b.style.margin = '6px 0';
+                b.textContent = m.text;
+                container.appendChild(b);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const text = (input.value || '').trim();
+            if (!text) return;
+            
+            // Show user message immediately
+            appendLocalChat('user', text);
+            input.value = '';
+
+            try {
+                // Ensure we have a token
+                if (!token) {
+                    console.warn('No token; chat will fail');
+                    appendLocalChat('assistant', 'Error: Not logged in');
+                    return;
+                }
+
+                const payload = { message: text };
+                if (currentScanId) payload.scanId = currentScanId;
+                if (currentProductQuery) payload.query = currentProductQuery;
+
+                console.log('Sending chat message:', payload);
+
+                const res = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST', 
+                    headers: { 
+                        'Content-Type': 'application/json', 
+                        'Authorization': `Bearer ${token}` 
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                console.log('Chat response status:', res.status);
+
+                if (!res.ok) {
+                    const e = await res.json();
+                    console.error('Chat error response:', e);
+                    throw new Error(e.message || 'Chat failed');
+                }
+
+                const data = await res.json();
+                console.log('Chat reply:', data.reply);
+                appendLocalChat('assistant', data.reply || 'No response');
+            } catch (err) {
+                console.error('Chat send error:', err);
+                appendLocalChat('assistant', `Error: ${err.message}`);
+            }
+        }
+
+        function appendLocalChat(role, text) {
+            const container = document.getElementById('chat-messages');
+            if (!container) return;
+            const b = document.createElement('div');
+            b.className = role === 'assistant' ? 'p-3 rounded-lg bg-gray-100 self-start max-w-[80%]' : 'p-3 rounded-lg bg-purple-600 text-white self-end max-w-[80%]';
+            b.style.margin = '6px 0';
+            b.textContent = text;
+            container.appendChild(b);
+            container.scrollTop = container.scrollHeight;
+        }
+        function resetAnalysis() {
+            currentAnalysis = null;
+            document.getElementById('file-upload').value = '';
+            document.getElementById('results-section').classList.add('hidden');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+    </script>
+    <script>
+        // Navbar click handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            // Nutrition Chat button scroll fix
+            document.getElementById('nav-nutrition-chat').addEventListener('click', function() {
+                // Switch to analyze tab first
+                switchToAnalyzeTab();
+                // Then scroll to chat widget
+                let chatSection = document.getElementById('nutrition-chat-widget');
+                if (!chatSection) chatSection = document.getElementById('chat-messages');
+                if (chatSection) {
+                    setTimeout(() => {
+                        chatSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        // Optionally focus input
+                        const chatInput = document.getElementById('chat-input');
+                        if (chatInput) chatInput.focus();
+                    }, 100); // Small delay to ensure tab switch completes
+                }
+            });
+        });
+    </script>
+</body>
+</html>
